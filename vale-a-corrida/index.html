@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vale a corrida?</title>
+<meta name="claude:search" content="Calculadora para motoristas de aplicativo decidirem se aceitam uma corrida. Digita-se o valor oferecido, os quilômetros e os minutos até o passageiro e da viagem, e o app mostra R$ por km, R$ por hora, custo de combustível e lucro, com um veredito colorido: vale, talvez ou recusa. Guarda as corridas aceitas do dia com totais.">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#100c0a);--ink:light-dark(#0d0d0d,#f4efec);--soft:light-dark(#5b5552,#b2a9a4);
+--line:light-dark(#e4dfdc,#2c2420);--field:light-dark(#f5f2f0,#1c1613);--acc:#ff4a1c;
+--ok:light-dark(#0f8a4a,#2fc47a);--mid:light-dark(#c98200,#f2b53a);--no:light-dark(#d12a12,#ff5a3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.verdict b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+header.band{padding-block:18px 8px}
+header .wrap{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:0;color:var(--soft)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+form{display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:500}
+input{font:600 22px/1.2 "Instrument Sans",system-ui,sans-serif;color:var(--ink);background:var(--field);border:2px solid transparent;border-radius:10px;padding:10px 12px;width:100%;min-height:52px}
+input:focus{outline:none;border-color:var(--acc)}
+.fare input{font-size:34px;min-height:66px}
+.unit{position:relative}.unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--soft);font-size:14px;pointer-events:none}
+.unit input{padding-right:48px}
+button{font:600 16px "Instrument Sans",system-ui,sans-serif;min-height:48px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1 1 140px}
+.res{border-radius:16px;overflow:hidden;background:var(--field)}
+.verdict{padding:22px 22px 18px;color:#fff;background:var(--c,#777);transition:background .25s}
+@media(prefers-reduced-motion:reduce){.verdict,.meter i{transition:none}}
+.verdict b{display:block;font-size:clamp(44px,9vw,72px)}
+.verdict p{margin:4px 0 0;font-size:17px;opacity:.95}
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line)}
+.figs div{background:var(--field);padding:14px 18px}
+.figs small{display:block;color:var(--soft);font-size:13px}
+.big{font-size:clamp(30px,5vw,42px)}
+.figs .k{color:var(--acc)}
+.meter{padding:14px 18px 18px}
+.meter p{margin:0 0 6px;font-size:14px;color:var(--soft);display:flex;justify-content:space-between;gap:8px}
+.bar{position:relative;height:14px;border-radius:7px;background:var(--line)}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--c,#777);transition:width .25s}
+.bar s{position:absolute;top:-4px;bottom:-4px;left:50%;width:3px;background:var(--ink);border-radius:2px}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
+.set input{font-size:18px;min-height:46px}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+.day{background:var(--ink);color:var(--bg)}
+.day h2{font-size:clamp(28px,4vw,38px);margin-bottom:14px}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px 24px;margin-bottom:18px}
+.tot small{display:block;opacity:.7;font-size:13px}
+.tot .big{font-size:clamp(26px,4vw,36px)}
+.tot .k{color:var(--acc)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid color-mix(in srgb,var(--bg) 20%,transparent)}
+th{font-weight:500;opacity:.7;font-size:13px}
+td button{min-height:36px;padding:0 10px;border-color:var(--bg);color:var(--bg);font-size:14px}
+.day button{border-color:var(--bg);color:var(--bg)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.empty{opacity:.7;margin:0}
+.ask{display:none;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.ask.on{display:flex}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid color-mix(in srgb,var(--bg) 20%,transparent)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;opacity:.7}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Vale a corrida?</h1>
+  <p>Digite a oferta e veja na hora se compensa.</p>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap main">
+  <form id="f" autocomplete="off">
+    <label class="fare">Valor oferecido
+      <div class="unit"><input id="valor" inputmode="decimal" value="14,90"><span>R$</span></div>
+    </label>
+    <div class="grid2">
+      <label>Até o passageiro<div class="unit"><input id="pk" inputmode="decimal" value="2,1"><span>km</span></div></label>
+      <label>Tempo até ele<div class="unit"><input id="pm" inputmode="decimal" value="5"><span>min</span></div></label>
+      <label>Viagem<div class="unit"><input id="tk" inputmode="decimal" value="6,4"><span>km</span></div></label>
+      <label>Tempo da viagem<div class="unit"><input id="tm" inputmode="decimal" value="17"><span>min</span></div></label>
+    </div>
+    <div class="row">
+      <button type="button" class="pri" id="aceitar">Aceitei: registrar</button>
+      <button type="button" id="limpar">Nova oferta</button>
+    </div>
+    <p class="note" id="msg" aria-live="polite">Valores de exemplo. Troque pelos da oferta.</p>
+
+    <details id="cfg">
+      <summary>Meu carro e minhas metas</summary>
+      <div class="set">
+        <label>Combustível (R$/litro)<input id="preco" inputmode="decimal" value="6,29"></label>
+        <label>Consumo (km/litro)<input id="cons" inputmode="decimal" value="11"></label>
+        <label>Outros custos (R$/km)<input id="extra" inputmode="decimal" value="0,25"></label>
+        <label>Volta vazio (km)<input id="volta" inputmode="decimal" value="0"></label>
+        <label>Meta mínima (R$/km)<input id="metaKm" inputmode="decimal" value="1,80"></label>
+        <label>Meta mínima (R$/hora)<input id="metaH" inputmode="decimal" value="35"></label>
+      </div>
+      <p class="note">Outros custos: manutenção, pneus, seguro, desgaste, aluguel. Volta vazio: km até voltar a uma região com chamadas. Tudo fica salvo neste aparelho.</p>
+    </details>
+  </form>
+
+  <div class="res" aria-live="polite">
+    <div class="verdict" id="vd"><b id="vt">—</b><p id="vs"></p></div>
+    <div class="figs">
+      <div><small>Por km rodado</small><span class="big k" id="rkm">—</span></div>
+      <div><small>Por hora</small><span class="big" id="rh">—</span></div>
+      <div><small>Lucro líquido</small><span class="big" id="lu">—</span></div>
+      <div><small>Lucro por hora</small><span class="big" id="luh">—</span></div>
+      <div><small>Custo do carro</small><span class="big" id="cu">—</span></div>
+      <div><small>Total rodado · tempo</small><span class="big" id="tt">—</span></div>
+    </div>
+    <div class="meter">
+      <p><span>R$/km frente à sua meta</span><span id="mt"></span></p>
+      <div class="bar"><i id="mb"></i><s title="meta"></s></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band day"><div class="wrap">
+  <h2 id="dh">Hoje</h2>
+  <div class="tot" id="tot"></div>
+  <div id="lst"></div>
+  <div class="row" style="margin-top:14px;max-width:420px">
+    <button type="button" id="zerar">Zerar o dia</button>
+    <button type="button" id="desf" hidden>Desfazer</button>
+  </div>
+  <div class="ask" id="ask"><span>Apagar todas as corridas de hoje?</span><button type="button" id="sim">Sim, apagar</button><button type="button" id="nao">Cancelar</button></div>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const num=i=>{let s=String($(i).value).trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)?v:0};
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const n1=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const CFG=['preco','cons','extra','volta','metaKm','metaH'];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const C={ok:'var(--ok)',mid:'var(--mid)',no:'var(--no)'};
+
+const saved=store.get('vac-cfg',null);
+if(saved)CFG.forEach(k=>{if(saved[k]!=null)$(k).value=saved[k]});
+
+let cur=null;
+function calc(){
+  const valor=num('valor'),pk=num('pk'),tk=num('tk'),pm=num('pm'),tm=num('tm');
+  const volta=num('volta'),cons=num('cons')||1;
+  const kmPago=pk+tk,km=kmPago+volta,min=pm+tm;
+  const custoKm=num('preco')/cons+num('extra');
+  const custo=km*custoKm,lucro=valor-custo;
+  const h=min/60;
+  const rkm=kmPago?valor/kmPago:0,rh=h?valor/h:0,luh=h?lucro/h:0;
+  const mk=num('metaKm'),mh=num('metaH');
+  const a=mk?rkm/mk:1,b=mh?rh/mh:1,s=Math.min(a,b);
+  let v,t,why;
+  if(!valor||!kmPago||!min){v=null}
+  else if(lucro<=0){v='no';t='Recusa';why='Você paga para rodar: o custo do carro passa do valor.'}
+  else if(s>=1){v='ok';t='Vale';why='Bate as duas metas, por km e por hora.'}
+  else if(s>=.85){v='mid';t='Talvez';why=(a<b?'O R$/km':'O R$/hora')+' ficou um pouco abaixo da meta.'}
+  else{v='no';t='Recusa';why=(a<b?'Paga pouco por km':'Paga pouco pela hora')+' frente à sua meta.'}
+  cur=v?{valor,km,min,lucro,v}:null;
+  $('vd').style.setProperty('--c',v?C[v]:'#777');
+  $('mb').style.setProperty('--c',v?C[v]:'#777');
+  $('vt').textContent=v?t:'Preencha a oferta';
+  $('vs').textContent=v?why:'Valor, km e minutos.';
+  $('rkm').textContent=v?brl(rkm):'—';
+  $('rh').textContent=v?brl(rh):'—';
+  $('lu').textContent=v?brl(lucro):'—';
+  $('luh').textContent=v?brl(luh):'—';
+  $('cu').textContent=v?brl(custo):'—';
+  $('tt').textContent=v?n1(km)+' km · '+Math.round(min)+' min':'—';
+  $('mt').textContent=mk?'meta '+brl(mk):'';
+  $('mb').style.width=Math.max(0,Math.min(100,(mk?rkm/(2*mk):0)*100))+'%';
+  const c={};CFG.forEach(k=>c[k]=$(k).value);store.set('vac-cfg',c);
+}
+
+let day=store.get('vac-day',{d:today(),r:[]});
+if(day.d!==today())day={d:today(),r:[]};
+let undo=null;
+function draw(){
+  const r=day.r,fat=r.reduce((s,x)=>s+x.valor,0),lu=r.reduce((s,x)=>s+x.lucro,0);
+  const km=r.reduce((s,x)=>s+x.km,0),min=r.reduce((s,x)=>s+x.min,0);
+  const tot=[['Corridas',String(r.length)],['Faturado',brl(fat)],['Lucro',brl(lu),1],['R$/km médio',km?brl(fat/km):'—'],['Lucro/hora',min?brl(lu/(min/60)):'—']];
+  $('tot').innerHTML=tot.map(([l,v,k])=>`<div><small>${l}</small><span class="big${k?' k':''}">${v}</span></div>`).join('');
+  $('dh').textContent='Hoje, '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  $('lst').innerHTML=r.length?`<div class="scroll"><table class="stack"><thead><tr><th>Hora</th><th>Valor</th><th>Km</th><th>Min</th><th>Lucro</th><th></th></tr></thead><tbody>${r.map((x,i)=>`<tr><td><span class="dot" style="background:${C[x.v]}"></span>${new Date(x.t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</td><td>${brl(x.valor)}</td><td>${n1(x.km)}</td><td>${Math.round(x.min)}</td><td>${brl(x.lucro)}</td><td><button type="button" data-i="${i}">Apagar</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nenhuma corrida registrada hoje. Toque em “Aceitei: registrar” depois de aceitar uma oferta.</p>';
+  $('desf').hidden=!undo;
+  store.set('vac-day',day);
+}
+function keep(){undo=JSON.parse(JSON.stringify(day.r))}
+
+$('f').addEventListener('input',calc);
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('aceitar').addEventListener('click',()=>{
+  if(!cur){$('msg').textContent='Preencha valor, km e minutos antes de registrar.';return}
+  if(day.d!==today())day={d:today(),r:[]};
+  keep();day.r.push({t:Date.now(),...cur});draw();
+  $('msg').textContent='Corrida de '+brl(cur.valor)+' registrada.';
+});
+$('limpar').addEventListener('click',()=>{['valor','pk','pm','tk','tm'].forEach(k=>$(k).value='');calc();$('msg').textContent='';$('valor').focus()});
+$('lst').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;keep();day.r.splice(+b.dataset.i,1);draw()});
+$('zerar').addEventListener('click',()=>{if(day.r.length)$('ask').classList.add('on')});
+$('nao').addEventListener('click',()=>$('ask').classList.remove('on'));
+$('sim').addEventListener('click',()=>{keep();day.r=[];$('ask').classList.remove('on');draw()});
+$('desf').addEventListener('click',()=>{if(undo){day.r=undo;undo=null;draw()}});
+addEventListener('claude:export',e=>e.detail.setRows('#lst',day.r.map(x=>({Hora:new Date(x.t).toLocaleTimeString('pt-BR'),Valor:brl(x.valor),Km:n1(x.km),Min:String(Math.round(x.min)),Lucro:brl(x.lucro),Veredito:x.v}))));
+calc();draw();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
