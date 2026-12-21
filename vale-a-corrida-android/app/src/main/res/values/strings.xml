@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vale a corrida?</string>
+    <string name="service_name">Vale a corrida? – leitor de ofertas</string>
+    <string name="service_desc">Lê o valor, os km e os minutos das ofertas de corrida nos apps de motorista escolhidos (Uber, 99, inDrive) e mostra por cima um aviso dizendo se a corrida vale a pena. Não toca em nada, não aceita corridas e não envia dados para fora do celular.</string>
+</resources>
